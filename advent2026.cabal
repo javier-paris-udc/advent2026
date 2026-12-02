@@ -63,3 +63,7 @@ common shared-properties
 executable day01
     import:           shared-properties
     main-is:          day01.hs
+
+executable day02
+    import:           shared-properties
+    main-is:          day02.hs
