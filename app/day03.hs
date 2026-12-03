@@ -1,13 +1,36 @@
 module Main(main) where
 
-import AoC (Parser, applyInput)
-import Data.Array.Unboxed (UArray, array, indices, (!?), (!))
-import Text.Megaparsec (many, oneOf, sepEndBy1)
+import AoC                  (Parser, applyInput)
+import Data.Array.Unboxed   (UArray, (!?), (!), array, bounds, indices, inRange)
+import Data.Bifunctor       (second)
+import Data.List            (tails)
+import Text.Megaparsec      (many, oneOf, sepEndBy1)
 import Text.Megaparsec.Char (newline)
-import Data.Bifunctor (second)
 
 type Coord = (Int, Int)
 type Forest = UArray Coord Bool
+
+
+checkSqs :: Forest -> [Coord] -> Int
+checkSqs _ [] = 0
+checkSqs forest ((x, y) : trees) =
+    length $ filter isSquare $ filter ((>y) . snd) trees
+  where
+    forestRange = bounds forest
+
+    isSquare (x2, y2) =
+        let difx = x2 - x
+            dify = y2 - y
+            lr = (x + dify + difx, y + dify - difx)
+            ll = (x + dify, y - difx)
+        in inRange forestRange lr && forest ! lr
+        && inRange forestRange ll && forest ! ll
+
+
+solveP2 :: Forest -> Int
+solveP2 forest = sum $ map (checkSqs forest) (tails trees)
+  where
+    trees = filter (forest !) $ indices forest
 
 
 solveP1 :: Forest -> Int
@@ -35,4 +58,4 @@ boardP = do
 
 
 main :: IO ()
-main = applyInput boardP solveP1 (const '-')
+main = applyInput boardP solveP1 solveP2
