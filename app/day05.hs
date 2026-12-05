@@ -43,7 +43,7 @@ getReachable
     -> [Button]
     -> Map.HashMap String (Maybe Int)
 getReachable m pressesLeft num buttons
-    | length num > 4 = m
+    | length num == 4 = newM
     | pressesLeft == Just 0 = newM
     | m Map.!? num >= Just pressesLeft = m
     | otherwise =
