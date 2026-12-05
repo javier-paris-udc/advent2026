@@ -54,7 +54,8 @@ extra-doc-files:    CHANGELOG.md
 common shared-properties
     ghc-options:      -Wall
     build-depends:    base ^>=4.22.0.0,
-                      megaparsec ^>= 9.8
+                      megaparsec ^>= 9.8,
+                      QuickCheck ^>=2.19
     hs-source-dirs:   app
     other-modules:    AoC
     default-language: GHC2024
@@ -76,3 +77,8 @@ executable day03
 executable day04
     import:           shared-properties
     main-is:          day04.hs
+
+executable day05
+    import:           shared-properties
+    build-depends:    unordered-containers ^>=0.2.21
+    main-is:          day05.hs
