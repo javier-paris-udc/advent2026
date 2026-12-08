@@ -85,5 +85,15 @@ executable day05
 
 executable day06
     import:           shared-properties
-    build-depends:    containers ^>=0.8
+    build-depends:    array ^>= 0.5.8,
+                      containers ^>=0.8
     main-is:          day06.hs
+
+executable day07
+    import:           shared-properties
+    build-depends:    unordered-containers ^>=0.2.21
+    main-is:          day07.hs
+
+executable day08
+    import:           shared-properties
+    main-is:          day08.hs
