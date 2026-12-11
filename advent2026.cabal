@@ -106,5 +106,6 @@ executable day09
 executable day10
     import:           shared-properties
     build-depends:    array ^>= 0.5.8,
-                      unordered-containers ^>=0.2.21
+                      unordered-containers ^>=0.2.21,
+                      heaps >= 0.4.1
     main-is:          day10.hs
