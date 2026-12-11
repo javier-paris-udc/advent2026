@@ -1,41 +1,47 @@
 {-# LANGUAGE StrictData #-}
 module Main(main) where
 
-import AoC (applyInput, Parser)
-import Data.Array (Array, array, (!), bounds, inRange, assocs)
-import Text.Megaparsec.Char (char, newline, space)
-import Text.Megaparsec (choice, sepEndBy1, some)
-import Data.Bifunctor (second, first)
-import qualified Data.HashSet as S
-import qualified Data.HashMap.Strict as M
-import qualified Data.Heap as H
-import Data.Function ((&))
+import           AoC                  (Parser, applyInput)
+import           Data.Array           (Array, (!), array, assocs, bounds, inRange)
+import           Data.Bifunctor       (first, second)
+import           Data.Function        ((&))
+import qualified Data.HashSet         as S
+import qualified Data.HashMap.Strict  as M
+import qualified Data.Heap            as H
+import           Text.Megaparsec      (choice, sepEndBy1, some)
+import           Text.Megaparsec.Char (char, newline, space)
 
 
 type Coord = (Int, Int)
 type Region = Array Coord Tile
 data Tile = Crystal| Path | Shelter deriving (Show, Eq, Ord)
 
+
 moves :: [Coord -> Coord]
 moves = [first (+1), first (subtract 1), second (+1), second (subtract 1)]
 
 
-bfs :: Region -> [Coord] -> Int
-bfs region rPos0 = doBfs 0 (S.singleton rPos0) (S.singleton rPos0)
+aStar :: [Coord] -> Region -> M.HashMap Coord Int -> Int
+aStar robots0 region distanceMap =
+    doAStar (H.singleton (H.Entry (maxDist robots0) (0, robots0))) S.empty
   where
-    doBfs :: Int -> S.HashSet [Coord] -> S.HashSet [Coord] -> Int
-    doBfs n visited next
-        | null next = error "no solution"
-        | any (\posList -> all ((==Shelter) . (region !)) posList) next = n
-        | otherwise =
-            let newNext = foldl' (\acc pos -> S.union (genNext visited pos) acc) S.empty next
-            in doBfs (n + 1) (S.union visited newNext) newNext
+    maxDist robots = maximum $ map (distanceMap M.!) robots
 
-    genNext :: S.HashSet [Coord] -> [Coord] -> S.HashSet [Coord]
-    genNext visited posList =
-        applyMove posList <$> moves
-        & filter (\pList -> not (pList `S.member` visited))
-        & S.fromList
+    doAStar heap visited
+        | null heap = error "no solution"
+        | all (\p -> region ! p == Shelter) robots = cost
+        | robots `S.member` visited = doAStar (H.deleteMin heap) visited
+        | otherwise =
+            let newRobotPosList =
+                    applyMove robots <$> moves
+                    & filter (\pList -> not (pList `S.member` visited))
+                newHeap = foldl' (\h pList -> H.insert (H.Entry (cost + 1 + maxDist pList) (cost + 1, pList)) h)
+                                 heap
+                                 newRobotPosList
+                newVisited = S.insert robots visited
+            in doAStar newHeap newVisited
+      where
+        (cost, robots) = H.payload $ H.minimum heap
 
     applyMove posList f = tryMove f <$> posList
 
@@ -44,18 +50,6 @@ bfs region rPos0 = doBfs 0 (S.singleton rPos0) (S.singleton rPos0)
             if bounds region `inRange` newPos && region ! newPos /= Crystal
                 then newPos
                 else pos
-
-
-aStar :: [Coord] -> Region -> M.HashMap Coord Int -> Int
-aStar robots0 region distanceMap =
-    doAstar (H.singleton (H.Entry (distances robots0) robots0)) (S.singleton robots0)
-  where
-    distances robots = sum $ map (distanceMap M.!) robots
-
-    doAStar heap visited
-        | null heap = error "no solution"
-        | otherwise = case H.payload $ H.minimum heap of
-            robots -> undefined
 
 
 buildDistanceMap :: Region -> Coord -> M.HashMap Coord Int
@@ -74,19 +68,23 @@ buildDistanceMap region shelter = distance 1 (M.singleton shelter 0) (S.singleto
             in distance (n + 1) newMap newFront
 
 
-solveP2 :: [([Coord], Region)] -> Int
-solveP2 = product . map solve
+solve :: ([Coord] -> Region -> M.HashMap Coord Int -> Int) -> [([Coord], Region)] -> Int
+solve doSolve = product . map solveRegion
   where
-    solve (robots, region) =
+    solveRegion (robots, region) =
         let shelters = map fst $ filter ((==Shelter) . snd) $ assocs region
             distanceMap = M.unions $ buildDistanceMap region <$> shelters
-        in aStar robots region distanceMap
+        in doSolve robots region distanceMap
+
+
+solveP2 :: [([Coord], Region)] -> Int
+solveP2 =
+    solve aStar
 
 
 solveP1 :: [([Coord], Region)] -> Int
-solveP1 =  product . map solve
-  where
-    solve (robots, region) = sum $ map (bfs region . (:[])) robots
+solveP1 =
+    solve (\robots region distanceMap -> sum $ map (\r -> aStar [r] region distanceMap) robots)
 
 
 regionP :: Parser ([Coord], Region)
@@ -97,7 +95,7 @@ regionP = do
         sizeY = maximum $ map (snd . fst) indexed
         robots = map fst $ filter ((=='@') . snd) indexed
         indexedTiles = map (second toTile) indexed
-    return $ (robots, array ((0, 0), (sizeX, sizeY)) indexedTiles)
+    return (robots, array ((0, 0), (sizeX, sizeY)) indexedTiles)
   where
     tileP = choice
         [char '#'
