@@ -112,4 +112,6 @@ executable day10
 
 executable day11
     import:           shared-properties
+    build-depends:    unordered-containers ^>=0.2.21,
+                      containers ^>=0.8
     main-is:          day11.hs
